@@ -17,17 +17,32 @@ Código original do artigo [DIY ESP32 CAN Bus OBD-II Scanner with BLE Android Ap
 
 ## Compilar e gravar (PlatformIO)
 
-O firmware BLE usa a biblioteca BLE do **arduino-esp32 3.3 ou mais novo** (backend NimBLE).
-A plataforma `espressif32` oficial do PlatformIO ainda usa o core 2.x, por isso o
-`platformio.ini` aponta para a plataforma **pioarduino** (estável).
+O firmware BLE precisa do **arduino-esp32 3.3.x**, porque usa a biblioteca BLE com NimBLE.
+O core 2.x da plataforma oficial não tem essa API, e o 4.0 reescreveu a biblioteca BLE
+(não existe mais `BLEDevice.h`). Por isso o `platformio.ini` fixa a plataforma
+**pioarduino 55.03.313**, que traz o core 3.3.13. Os dois projetos compilam nela:
 
-```bash
-cd obd_ble
-pio run -t upload        # compila e grava
-pio device monitor       # log em 115200
+| Projeto | Flash | RAM |
+|---|---|---|
+| `obd_ble` | 632 KB (20%) | 55 KB (17%) |
+| `teste_serial` | 282 KB (9%) | 22 KB (7%) |
+
+> **Importante:** use o script `pio.ps1`. Ele compila num PlatformIO core separado
+> (`%USERPROFILE%\.pio-esp32-obd`). A plataforma pioarduino 55.x instala o pacote `pioarduino`
+> e outras dependências Python dentro do `penv` do core. No core global (`~\.platformio`)
+> essa instalação pode falhar no Windows com "Failed to install Python dependencies into penv"
+> e deixar o PlatformIO quebrado.
+
+```powershell
+cd esp32-obd-ble\firmware
+.\pio.ps1                         # compila obd_ble (a 1ª vez baixa ~1 GB e leva uns 20 min)
+.\pio.ps1 obd_ble upload          # compila e grava
+.\pio.ps1 obd_ble upload COM5     # porta específica
+.\pio.ps1 obd_ble monitor         # log em 115200
+.\pio.ps1 teste_serial upload     # sketch de teste da fiação CAN
 ```
 
-No VS Code, abra a pasta `obd_ble` (ou `teste_serial`) como projeto PlatformIO.
+Se o PowerShell bloquear o script: `powershell -ExecutionPolicy Bypass -File .\pio.ps1 ...`.
 
 O `platformio.ini` usa `esp32-s3-devkitc-1` com 4 MB de flash e a partição `huge_app.csv`.
 Isso funciona em módulos de 4, 8 ou 16 MB. Se a sua placa tiver PSRAM ou outro tamanho de
