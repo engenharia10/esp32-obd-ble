@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0c10">
+  <title>ESP32 OBD-II · Diagnóstico BLE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="20" class="logo-track"/>
+          <circle cx="24" cy="24" r="20" class="logo-amber" pathLength="100"/>
+          <circle cx="24" cy="24" r="20" class="logo-green" pathLength="100"/>
+        </svg>
+        <span>OBD</span>
+      </div>
+      <div class="brand-text">
+        <div class="eyebrow">ESP32</div>
+        <h1>Diagnóstico Veicular</h1>
+        <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Pronto</span></div>
+      </div>
+    </div>
+    <button id="btnHeader" class="btn primary">Conectar</button>
+  </header>
+
+  <main>
+    <!-- 1. CONECTAR -->
+    <section id="landing" class="view landing">
+      <div class="hero">
+        <svg viewBox="0 0 200 200" class="hero-arc" aria-hidden="true">
+          <path class="track" d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"/>
+          <path class="fill" pathLength="100" d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"/>
+        </svg>
+        <div class="hero-center">
+          <div class="logo big" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" class="logo-track"/>
+              <circle cx="24" cy="24" r="20" class="logo-amber" pathLength="100"/>
+              <circle cx="24" cy="24" r="20" class="logo-green" pathLength="100"/>
+            </svg>
+            <span>OBD</span>
+          </div>
+          <div class="hero-title">Diagnóstico Veicular</div>
+        </div>
+      </div>
+
+      <p class="muted">Toque em Conectar e fique perto do carro.</p>
+
+      <div class="features">
+        <div class="feature"><span class="ic" data-icon="gauge"></span><b>Ao vivo</b><small>Velocidade, rpm, temperaturas</small></div>
+        <div class="feature"><span class="ic" data-icon="alert"></span><b>Falhas</b><small>Armazenadas e pendentes</small></div>
+        <div class="feature"><span class="ic" data-icon="car"></span><b>Veículo</b><small>VIN e freeze frame</small></div>
+      </div>
+
+      <button id="btnConnect" class="btn primary block">Conectar</button>
+      <p class="hint center" id="bleHint">Procure e escolha a placa H2E. Sem PIN.</p>
+      <button id="btnDemo" class="link-btn">Testar sem placa (modo demonstração)</button>
+    </section>
+
+    <!-- 2. PROCURANDO -->
+    <section id="scan" class="view scan" hidden>
+      <div class="radar" aria-hidden="true">
+        <div class="radar-sweep"></div>
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="20" class="logo-track"/>
+            <circle cx="24" cy="24" r="20" class="logo-amber" pathLength="100"/>
+            <circle cx="24" cy="24" r="20" class="logo-green" pathLength="100"/>
+          </svg>
+          <span>OBD</span>
+        </div>
+      </div>
+      <h2 class="scan-title">Procurando dispositivos próximos</h2>
+      <p class="muted small" id="scanSub">Os dispositivos aparecem conforme respondem. Toque em um para conectar.</p>
+      <div class="device-list" id="deviceList"></div>
+    </section>
+
+    <!-- APP -->
+    <section id="app" class="view" hidden>
+      <nav class="tabs" id="tabs" role="tablist">
+        <button class="tab active" data-tab="live"><span class="ic" data-icon="gauge"></span>Ao vivo</button>
+        <button class="tab" data-tab="power"><span class="ic" data-icon="engine"></span>Motor</button>
+        <button class="tab" data-tab="emis"><span class="ic" data-icon="drop"></span>Emissões</button>
+        <button class="tab" data-tab="faults"><span class="ic" data-icon="alert"></span>Falhas<i class="badge" id="dtcBadge" hidden>0</i></button>
+        <button class="tab" data-tab="freeze"><span class="ic" data-icon="snow"></span>Freeze</button>
+        <button class="tab" data-tab="vehicle"><span class="ic" data-icon="car"></span>Veículo</button>
+        <button class="tab" data-tab="bus"><span class="ic" data-icon="bus"></span>Barramento</button>
+        <button class="tab" data-tab="can"><span class="ic" data-icon="network"></span>CAN bruto</button>
+      </nav>
+
+      <!-- 3. AO VIVO -->
+      <div class="panel active" data-panel="live">
+        <div class="gauges">
+          <div class="gauge" id="gRpm" data-max="7000" data-red="5500">
+            <svg viewBox="0 0 200 200">
+              <path class="track" d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"/>
+              <path class="fill" pathLength="100" d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"/>
+            </svg>
+            <div class="g-center"><div class="g-val">—</div><div class="g-unit">rpm</div><div class="g-label">MOTOR</div></div>
+          </div>
+          <div class="gauge amber" id="gSpeed" data-max="220">
+            <svg viewBox="0 0 200 200">
+              <path class="track" d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"/>
+              <path class="fill" pathLength="100" d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"/>
+            </svg>
+            <div class="g-center"><div class="g-val">—</div><div class="g-unit">km/h</div><div class="g-label">VELOCIDADE</div></div>
+          </div>
+        </div>
+        <p class="sweep-info" id="sweepInfo">Aguardando a primeira varredura…</p>
+        <div class="grid" id="grid-live"></div>
+      </div>
+
+      <!-- 4. MOTOR -->
+      <div class="panel" data-panel="power">
+        <div class="grid" id="grid-power" data-empty="Nenhum valor de motor recebido ainda."></div>
+        <h3 class="label" id="otherTitle" hidden>Outros PIDs</h3>
+        <div class="grid" id="grid-other"></div>
+      </div>
+
+      <!-- 5. EMISSÕES -->
+      <div class="panel" data-panel="emis">
+        <div class="sheet mil" id="milCard">
+          <div class="label" id="milLabel">Luz de avaria</div>
+          <div class="mil-text" id="milText">Aguardando PID 01…</div>
+        </div>
+        <div class="sheet">
+          <div class="label">Monitores</div>
+          <div class="rows" id="readinessList"><div class="kvrow muted">Sem dados de prontidão ainda.</div></div>
+        </div>
+        <div class="grid" id="grid-emis"></div>
+      </div>
+
+      <!-- 6. FALHAS -->
+      <div class="panel" data-panel="faults">
+        <button class="btn primary block" id="btnDtc" data-busy-op="DTC">Ler códigos de falha</button>
+        <p class="note">Ler não apaga os códigos.</p>
+        <div class="dtc-group" data-svc="03">
+          <h3 class="label">Armazenados</h3>
+          <div class="dtc-list"><div class="sheet empty">Nenhum informado</div></div>
+        </div>
+        <div class="dtc-group" data-svc="07">
+          <h3 class="label">Pendentes</h3>
+          <div class="dtc-list"><div class="sheet empty">Nenhum informado</div></div>
+        </div>
+        <div class="dtc-group" data-svc="0A">
+          <h3 class="label">Permanentes</h3>
+          <div class="dtc-list"><div class="sheet empty">Nenhum informado</div></div>
+        </div>
+      </div>
+
+      <!-- 7. FREEZE -->
+      <div class="panel" data-panel="freeze">
+        <button class="btn primary block" id="btnFreeze" data-busy-op="FREEZE">Ler freeze frame</button>
+        <div class="sheet">
+          <div class="label">Falha gravada com o quadro</div>
+          <div class="freeze-dtc" id="freezeDtc"><span class="big-text">Nenhum código de freeze frame ainda</span></div>
+        </div>
+        <p class="note" id="freezeNote">O freeze frame é guardado pela ECU em algumas falhas de emissões. Os valores mostram o momento em que a falha foi gravada.</p>
+        <div class="grid" id="grid-freeze"></div>
+      </div>
+
+      <!-- 8. VEÍCULO -->
+      <div class="panel" data-panel="vehicle">
+        <button class="btn primary block" id="btnVin" data-busy-op="VIN">Ler VIN</button>
+        <div class="sheet">
+          <div class="label">Identificação do veículo</div>
+          <div class="vin" id="vinText">—</div>
+          <div class="muted small" id="vinMeta">Modo 09 PID 02</div>
+        </div>
+        <div class="sheet">
+          <div class="rows" id="vehInfo">
+            <div class="kvrow"><span>PIDs suportados</span><b id="capCount">—</b></div>
+            <div class="kvrow"><span>Firmware</span><b id="fwText">—</b></div>
+            <div class="kvrow"><span>Perfil</span><b id="profileText">—</b></div>
+            <div class="kvrow"><span>ECUs respondendo</span><b id="ecuText">—</b></div>
+          </div>
+          <details class="more">
+            <summary>Ver lista de PIDs suportados</summary>
+            <div class="chips" id="capChips"></div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 9. BARRAMENTO -->
+      <div class="panel" data-panel="bus">
+        <div class="seg2">
+          <button class="btn" id="btnStart">Iniciar</button>
+          <button class="btn" id="btnStop">Parar</button>
+        </div>
+        <div class="sheet">
+          <div class="label" id="busTitle">—</div>
+          <div class="rows">
+            <div class="kvrow"><span>Varredura</span><b id="bPolling">—</b></div>
+            <div class="kvrow"><span>Período</span><b id="bPeriod">—</b></div>
+            <div class="kvrow"><span>Estado do CAN</span><b id="bState">—</b></div>
+            <div class="kvrow"><span>Erros de barramento</span><b id="bBusErr">—</b></div>
+            <div class="kvrow"><span>TX com falha</span><b id="bTxFail">—</b></div>
+            <div class="kvrow"><span>RX perdidos</span><b id="bRxMiss">—</b></div>
+            <div class="kvrow"><span>Erro TX / RX</span><b id="bErrCnt">—</b></div>
+            <div class="kvrow"><span>Linhas descartadas</span><b id="bDrops">—</b></div>
+            <div class="kvrow"><span>Trava por falha</span><b id="bFault">—</b></div>
+          </div>
+        </div>
+
+        <h3 class="label">Perfil</h3>
+        <div class="chips" id="profileChips">
+          <button class="chip" data-profile="FAST">Rápido</button>
+          <button class="chip" data-profile="FULL">Completo</button>
+          <button class="chip" data-profile="CUSTOM">Personalizado</button>
+        </div>
+        <h3 class="label">Tempo de varredura</h3>
+        <div class="chips" id="periodChips">
+          <button class="chip" data-period="5000">5s</button>
+          <button class="chip" data-period="10000">10s</button>
+          <button class="chip" data-period="15000">15s</button>
+          <button class="chip" data-period="30000">30s</button>
+        </div>
+
+        <div class="seg2">
+          <button class="btn ghost" data-cmd="STATUS">Status</button>
+          <button class="btn ghost" data-cmd="SCAN" data-busy-op="SCAN">Reescanear PIDs</button>
+        </div>
+
+        <details class="more sheet">
+          <summary>Avançado</summary>
+          <form class="settings" id="advForm">
+            <label>Intervalo entre pedidos (ms)<input type="number" name="gap" min="75" max="350" step="5" value="100"></label>
+            <label>PIDs personalizados (hex)<input type="text" name="pids" placeholder="0C,0D,05,42" autocomplete="off"></label>
+            <label class="check"><input type="checkbox" name="auto" checked> Iniciar varredura ao conectar</label>
+            <label class="check"><input type="checkbox" name="log"> Espelhar logs detalhados</label>
+            <button class="btn primary" type="submit">Salvar</button>
+          </form>
+          <div class="chips">
+            <button class="chip" data-cmd="AUDIT" data-busy-op="AUDIT">Auditoria de todos os PIDs</button>
+            <button class="chip" data-cmd="MODE06" data-busy-op="MODE06">Modo 06</button>
+            <button class="chip" data-cmd="RESETFAULT">Reset de falha</button>
+          </div>
+        </details>
+
+        <div class="log-head">
+          <h3 class="label">Log da placa</h3>
+          <span class="spacer"></span>
+          <button class="chip" id="btnExport">Exportar</button>
+          <button class="chip" id="btnLogClear">Limpar</button>
+        </div>
+        <form class="cmd" id="cmdForm">
+          <input type="text" id="cmdInput" placeholder="Comando (PING, GET 0C, READ 01 0C…)" autocomplete="off" maxlength="95">
+          <button class="btn primary" type="submit">Enviar</button>
+        </form>
+        <div class="log" id="log"></div>
+      </div>
+
+      <!-- 10. CAN BRUTO (extra) -->
+      <div class="panel" data-panel="can">
+        <div class="seg2">
+          <button class="btn primary" id="btnRaw">Iniciar monitor</button>
+          <button class="btn ghost" id="btnRawClear">Limpar tabela</button>
+        </div>
+        <div class="chips">
+          <label class="inline">ID <input type="text" id="rawId" placeholder="ALL ou 1A0" size="8"></label>
+          <label class="inline">Taxa
+            <select id="rawRate"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>20</option></select>/s
+          </label>
+          <label class="inline check"><input type="checkbox" id="rawEx130" checked> Ocultar 0x130</label>
+        </div>
+        <p class="note">O monitor só escuta o barramento e pausa a varredura ao vivo.</p>
+        <div class="muted small" id="rawStats"></div>
+        <div class="table-wrap">
+          <table class="raw-table">
+            <thead><tr><th>ID</th><th>Tipo</th><th>DLC</th><th>Dados</th><th>Qtd</th><th>Δt</th></tr></thead>
+            <tbody id="rawBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="dtc-codes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
