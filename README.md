@@ -4,6 +4,8 @@ Versão em HTML/CSS/JS puro do app Android do projeto
 [DIY ESP32 CAN Bus OBD-II Scanner with BLE Android App](https://how2electronics.com/diy-esp32-can-bus-obd-ii-scanner-with-ble-android-app/).
 Conecta direto na placa pelo **Web Bluetooth**, sem instalar nada.
 
+**Abrir o app:** https://engenharia10.github.io/esp32-obd-ble/ (Chrome no Android ou Chrome/Edge no PC)
+
 ## Firmware
 
 O código do ESP32 está em [`firmware/`](firmware/README.md): `obd_ble` é o firmware BLE (V5.1)
