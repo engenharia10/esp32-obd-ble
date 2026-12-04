@@ -186,7 +186,9 @@ function setUi(ui) {
   const dot = $('#statusDot');
   const txt = $('#statusText');
   const btn = $('#btnHeader');
-  $('#landing').hidden = !(ui === 'idle' && !state.everConnected);
+  const onLanding = ui === 'idle' && !state.everConnected;
+  $('#landing').hidden = !onLanding;
+  btn.hidden = onLanding; // a tela inicial já tem o botão grande "Conectar"
   $('#scan').hidden = ui !== 'scanning';
   $('#app').hidden = !(ui === 'connected' || (ui === 'idle' && state.everConnected));
   if (ui === 'scanning') {
