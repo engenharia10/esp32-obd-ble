@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0a0c10"/>
+  <g transform="rotate(-90 256 256)" fill="none" stroke-width="30">
+    <circle cx="256" cy="256" r="150" fill="#191c24" stroke="#2a2f3d"/>
+    <circle cx="256" cy="256" r="150" stroke="#ffc04d" pathLength="100" stroke-dasharray="64 100"/>
+    <circle cx="256" cy="256" r="150" stroke="#3ddc97" pathLength="100" stroke-dasharray="16 100" stroke-dashoffset="-66"/>
+  </g>
+  <text x="256" y="256" fill="#eef1f6" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="700" font-size="96" text-anchor="middle" dominant-baseline="central" letter-spacing="2">OBD</text>
+</svg>

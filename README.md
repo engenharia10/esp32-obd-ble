@@ -57,6 +57,8 @@ O firmware é **somente leitura**: apagar códigos (Modo 04) e comandos UDS fica
 - `style.css`: tema escuro âmbar/verde
 - `app.js`: Web Bluetooth, parser do protocolo, renderização e simulador (modo demo)
 - `dtc-codes.js`: descrições em pt-BR dos DTCs genéricos mais comuns
+- `icons/` e `manifest.webmanifest`: favicon (SVG, ICO, PNG) e ícones para instalar na tela inicial
+  (no Chrome do Android: menu ⋮ → *Adicionar à tela inicial*)
 - `firmware/`: projetos PlatformIO do ESP32-S3 (`obd_ble` e `teste_serial`)
 
 O layout foi testado em larguras de 320 a 430 px e em paisagem (740×360): nada estoura a largura,
